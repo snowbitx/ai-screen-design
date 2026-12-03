@@ -148,7 +148,7 @@ function onCommand(command: string) {
       v-if="stageRef"
       :container="stageRef"
       :dragContainer="stageRef"
-      :selectedFromInside="false"
+      :selectFromInside="false"
       :toggleContinueSelect="'shift'"
       :selectableTargets="['.canvas-node']"
       @selectEnd="onSelectEnd"

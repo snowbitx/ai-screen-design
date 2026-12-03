@@ -18,6 +18,7 @@ const editorStore = useEditorStore()
 const { page, selectedNodeIds } = storeToRefs(editorStore)
 
 const activeRunId = ref<string | null>(null)
+let lastAppliedActions = ''
 
 const { messages, values, submit, isLoading, stop, client } = useStream({
   apiUrl: 'http://localhost:2024',
@@ -28,6 +29,7 @@ const { messages, values, submit, isLoading, stop, client } = useStream({
   onThreadId: setThreadId,
   onCreated({ runId }) {
     activeRunId.value = runId
+    lastAppliedActions = ''
   },
 })
 
@@ -41,6 +43,11 @@ watch(
   () => values.value.actions,
   (actions: any[]) => {
     if (!actions?.length) return
+
+    // 服务端已处理重复触发，此处做兜底，防止 actions 在多次 values 快照中重复执行
+    const actionsKey = JSON.stringify(actions)
+    if (actionsKey === lastAppliedActions) return
+    lastAppliedActions = actionsKey
 
     for (const action of actions) {
       const method = actionMethodMap[action.type]
@@ -97,7 +104,7 @@ async function onDelete() {
 </script>
 
 <template>
-  <div class="ai-panel h-full">
+  <div class="ai-panel h-full select-text">
     <div class="p-20 h-full flex flex-col">
       <span class="cursor-pointer translate-z-1" @click="onDelete">
         <Icon icon="ant-design:delete-outlined"></Icon>
