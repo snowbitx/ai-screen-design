@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import type { MaterialSchema } from '@/schema/material.ts'
-import type { PageSchema } from '@/schema/page.ts'
+import type { DataSourceSchema, PageSchema } from '@/schema/page.ts'
 import { useUndoRedo } from '@/composables/useUndoRedo.ts'
 
 export const useEditorStore = defineStore('editor', () => {
@@ -136,6 +136,22 @@ export const useEditorStore = defineStore('editor', () => {
     setNodes(nodes.value.filter((item) => item.id !== node.id))
     selectedNodeIds.value = selectedNodeIds.value.filter((id) => id !== node.id)
   }
+
+  function addDataSource(dataSource: DataSourceSchema) {
+    applyChange(dataSources, 'value', [...dataSources.value, dataSource])
+  }
+
+  function updateDataSource(dataSource: DataSourceSchema) {
+    if (!dataSources.value.some((item) => item.id === dataSource.id)) {
+      throw new Error(`数据源不存在：${dataSource.id}`)
+    }
+    applyChange(
+      dataSources,
+      'value',
+      dataSources.value.map((item) => (item.id === dataSource.id ? dataSource : item)),
+    )
+  }
+
   function moveTop(node: MaterialSchema) {
     // [c,a,b,d]
     const index = nodes.value.findIndex((item) => item.id === node.id)
@@ -180,6 +196,8 @@ export const useEditorStore = defineStore('editor', () => {
     findNode,
     copyNode,
     removeNode,
+    addDataSource,
+    updateDataSource,
     moveTop,
     moveBottom,
     toggleLock,

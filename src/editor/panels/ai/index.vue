@@ -5,7 +5,7 @@ import { deleteThreadId, getThreadId, setThreadId } from '@/editor/panels/ai/thr
 import { storeToRefs } from 'pinia'
 import { useEditorStore } from '@/stores/editor.ts'
 import { getAllMaterialSchema } from '@/materials'
-import { CanvasSchema } from '@/editor/schema/common.ts'
+import { CanvasSchema, DataSourceSchema } from '@/editor/schema/common.ts'
 import { deepClone } from '@/utils'
 import { toJSONSchema } from '@/utils/agent-schema.ts'
 
@@ -37,6 +37,8 @@ const actionMethodMap = {
   add_node: 'addNode',
   update_node: 'updateNode',
   remove_node: 'removeNode',
+  add_data_source: 'addDataSource',
+  update_data_source: 'updateDataSource',
 } as const
 
 watch(
@@ -50,9 +52,10 @@ watch(
     lastAppliedActions = actionsKey
 
     for (const action of actions) {
+      const node = deepClone(toRaw(action.node))
       const method = actionMethodMap[action.type]
-      if (!method) continue
-      editorStore[method](deepClone(toRaw(action.node)))
+      if (!method || !node) continue
+      editorStore[method](node)
     }
   },
 )
@@ -72,6 +75,8 @@ function onSubmit() {
     schema: {
       material: getAllMaterialSchema(),
       canvas: toJSONSchema(CanvasSchema),
+      // 数据源的 JSON Schema 由前端提供
+      dataSource: toJSONSchema(DataSourceSchema),
     },
   })
   message.value = ''
