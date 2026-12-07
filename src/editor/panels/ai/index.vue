@@ -52,6 +52,7 @@ watch(
     lastAppliedActions = actionsKey
 
     for (const action of actions) {
+      // node 是通用 payload：节点动作存放节点，数据源动作存放数据源
       const node = deepClone(toRaw(action.node))
       const method = actionMethodMap[action.type]
       if (!method || !node) continue
