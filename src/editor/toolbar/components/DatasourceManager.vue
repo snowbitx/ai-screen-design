@@ -97,6 +97,14 @@ defineExpose({
             <el-radio-button label="API" value="api"></el-radio-button>
           </el-radio-group>
         </el-form-item>
+        <el-form-item label="数据描述">
+          <el-input
+            v-model="activeSource.dataDescription"
+            type="textarea"
+            :rows="3"
+            placeholder="请输入数据描述"
+          ></el-input>
+        </el-form-item>
         <el-form-item label="数据" v-if="activeSource.type === 'static'">
           <monaco-editor v-model="activeSource.data"></monaco-editor>
         </el-form-item>

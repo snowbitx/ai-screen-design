@@ -22,6 +22,7 @@ export interface DataSourceSchema {
   id: string
   name: string
   data: any
+  dataDescription?: string
   // 接口请求的 api 数据源需要url
   url?: string
   // 接口轮询

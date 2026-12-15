@@ -26,6 +26,7 @@ export const useEditorStore = defineStore('editor', () => {
         type: 'static',
         id: '123',
         name: '销售数据',
+        dataDescription: '对象数组，label 为月份名称（string），value 为销售数值（number）',
         data: [
           {
             label: '一月',
@@ -45,6 +46,7 @@ export const useEditorStore = defineStore('editor', () => {
         type: 'static',
         id: '456',
         name: '访问数据',
+        dataDescription: '对象数组，label 为月份名称（string），value 为访问量数值（number）',
         data: [
           {
             label: '一月',
@@ -64,6 +66,7 @@ export const useEditorStore = defineStore('editor', () => {
         type: 'api',
         id: '567',
         name: '上升趋势',
+        dataDescription: '接口响应数据结构暂未提供',
         url: '/api/data',
         interval: 2000,
         data: [],

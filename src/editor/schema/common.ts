@@ -61,6 +61,9 @@ export const DataSourceSchema = z
     id: z.string().describe('当前页面内唯一的数据源 ID，可以绑定到物料节点的 dataId 中'),
     name: z.string().describe('数据源在编辑器中的名称'),
     data: z.json().describe('数据源当前承载的 JSON 数据'),
+    dataDescription: z
+      .string()
+      .describe('data 的结构、字段类型和业务含义描述，必须与 data 保持一致'),
     url: z.string().optional().describe('API 数据源的请求地址'),
     method: z.enum(['get', 'post']).optional().describe('API 数据源的请求方法'),
     responsePath: z.string().max(500).optional().describe('从 API 响应中读取数据的字段路径'),

@@ -15,7 +15,7 @@ defineOptions({
 const message = ref('')
 
 const editorStore = useEditorStore()
-const { page, selectedNodeIds } = storeToRefs(editorStore)
+const { page, selectedNodeIds, dataSources } = storeToRefs(editorStore)
 
 const activeRunId = ref<string | null>(null)
 let lastAppliedActions = ''
@@ -73,6 +73,12 @@ function onSubmit() {
     ],
     page: page.value,
     selectedNodeIds: selectedNodeIds.value,
+    dataSources: dataSources.value.map(({ id, name, type, dataDescription }) => ({
+      id,
+      name,
+      type,
+      dataDescription,
+    })),
     schema: {
       material: getAllMaterialSchema(),
       canvas: toJSONSchema(CanvasSchema),
