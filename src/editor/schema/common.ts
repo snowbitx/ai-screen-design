@@ -1,6 +1,8 @@
 // src/editor/schema/common.ts
 import { z } from 'zod'
 
+export const SCHEMA_VERSION = 1
+
 // 描述键名为字符串、值为任意 JSON 值的普通对象。
 export const JsonObjectSchema = z.record(z.string(), z.json()).meta({
   additionalProperties: true,

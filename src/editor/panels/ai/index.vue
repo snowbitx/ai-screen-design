@@ -5,7 +5,7 @@ import { deleteThreadId, getThreadId, setThreadId } from '@/editor/panels/ai/thr
 import { storeToRefs } from 'pinia'
 import { useEditorStore } from '@/stores/editor.ts'
 import { getAllMaterialSchema } from '@/materials'
-import { CanvasSchema, DataSourceSchema } from '@/editor/schema/common.ts'
+import { CanvasSchema, DataSourceSchema, SCHEMA_VERSION } from '@/editor/schema/common.ts'
 import { deepClone } from '@/utils'
 import { toJSONSchema } from '@/utils/agent-schema.ts'
 
@@ -15,7 +15,7 @@ defineOptions({
 const message = ref('')
 
 const editorStore = useEditorStore()
-const { page, selectedNodeIds, dataSources } = storeToRefs(editorStore)
+const { page, selectedNodeIds } = storeToRefs(editorStore)
 
 const activeRunId = ref<string | null>(null)
 let lastAppliedActions = ''
@@ -31,6 +31,12 @@ const { messages, values, submit, isLoading, stop, client } = useStream({
     activeRunId.value = runId
     lastAppliedActions = ''
   },
+})
+
+const editPlan = computed(() => values.value.editPlan as any)
+const showStep = ref(false)
+watch(editPlan, (value) => {
+  showStep.value = !!value.length
 })
 
 const actionMethodMap = {
@@ -62,8 +68,21 @@ watch(
 )
 
 function onSubmit() {
-  console.log('page.value ==> ', page.value)
-  if (isLoading.value) return
+  if (isLoading.value || !message.value) return
+  showStep.value = false
+
+  const version = (values.value as any).schema?.version
+  const requestBody: Record<string, any> = {}
+  if (version !== SCHEMA_VERSION) {
+    requestBody.schema = {
+      version: SCHEMA_VERSION,
+      material: getAllMaterialSchema(),
+      canvas: toJSONSchema(CanvasSchema),
+      // 数据源的 JSON Schema 由前端提供
+      dataSource: toJSONSchema(DataSourceSchema),
+    }
+  }
+
   submit({
     messages: [
       {
@@ -73,18 +92,8 @@ function onSubmit() {
     ],
     page: page.value,
     selectedNodeIds: selectedNodeIds.value,
-    dataSources: dataSources.value.map(({ id, name, type, dataDescription }) => ({
-      id,
-      name,
-      type,
-      dataDescription,
-    })),
-    schema: {
-      material: getAllMaterialSchema(),
-      canvas: toJSONSchema(CanvasSchema),
-      // 数据源的 JSON Schema 由前端提供
-      dataSource: toJSONSchema(DataSourceSchema),
-    },
+    dataSources: editorStore.dataSources,
+    ...requestBody,
   })
   message.value = ''
 }
@@ -127,6 +136,14 @@ async function onDelete() {
         :messages="messages"
         :isLoading="isLoading"
       ></MessageList>
+      <el-collapse v-if="showStep">
+        <el-collapse-item>
+          <template #title>任务进度</template>
+          <el-steps direction="vertical" :active="values.currentTaskIndex" finishStatus="success">
+            <el-step v-for="(task, index) in editPlan" :key="index" :title="task.title"></el-step>
+          </el-steps>
+        </el-collapse-item>
+      </el-collapse>
       <footer class="flex flex-col flex-none gap-10">
         <el-input type="textarea" :rows="4" v-model="message" @keydown.enter="onkeydown"></el-input>
         <el-button v-if="!isLoading" type="primary" @click="onSubmit" :loading="isLoading"
