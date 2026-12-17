@@ -43,6 +43,8 @@ interface SetterSchema {
 interface EventOption {
   label: string
   value: string
+  trigger: string
+  payload: string
 }
 export interface MaterialDefinition {
   name: string

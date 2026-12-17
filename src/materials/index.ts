@@ -69,6 +69,7 @@ export function getAllMaterialSchema() {
       name: item.name,
       // zod格式是js对象要通过http传要转成标准scema
       configSchema: toJSONSchema(item.configSchema),
+      eventOptions: item.eventOptions,
     }
   })
 }

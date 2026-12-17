@@ -8,6 +8,7 @@ import { getAllMaterialSchema } from '@/materials'
 import { CanvasSchema, DataSourceSchema, SCHEMA_VERSION } from '@/editor/schema/common.ts'
 import { deepClone } from '@/utils'
 import { toJSONSchema } from '@/utils/agent-schema.ts'
+import contextTypes from '@/runtime/context-types.ts?raw'
 
 defineOptions({
   name: 'AiPanel',
@@ -80,6 +81,7 @@ function onSubmit() {
       canvas: toJSONSchema(CanvasSchema),
       // 数据源的 JSON Schema 由前端提供
       dataSource: toJSONSchema(DataSourceSchema),
+      contextTypes,
     }
   }
 

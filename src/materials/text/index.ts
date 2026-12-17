@@ -30,18 +30,20 @@ const textMaterial: MaterialDefinition = {
     {
       label: '点击事件',
       value: 'click',
+      trigger: '用户点击文本节点时触发',
+      payload: 'MouseEvent，鼠标事件对象',
     },
     {
       label: '双击事件',
       value: 'dblclick',
+      trigger: '用户双击文本节点时触发',
+      payload: 'MouseEvent，鼠标事件对象',
     },
     {
       label: '组件挂载',
       value: 'vnodeMounted',
-    },
-    {
-      label: 'foo',
-      value: 'foo',
+      trigger: '文本节点挂载到页面后触发',
+      payload: '无参数',
     },
   ],
   // DSL设计

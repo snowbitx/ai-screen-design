@@ -1,80 +1,72 @@
-import type { MaterialSchema } from '@/schema/material.ts'
 import type { PageSchema } from '@/schema/page.ts'
+import type { RuntimeContext } from '@/runtime/context-types.ts'
 import { setValue } from '@/utils'
-
-// 运行时
-interface RuntimeContext {
-  getNode(id: string): MaterialSchema
-  // 修改节点属性
-  setAttribute(id: string, key: string, value: any): void
-  setProp(id: string, key: string, value: any): void
-  setStyle(id: string, key: string, value: any): void
-  registerNodeInstance(instance: Record<string, any>): void
-  // 触发制定节点的实例的方法
-  trigger(id: string, name: string, ...args: any[]): void
-  // 通过dataId刷新所有组件中的数据
-  refreshNodesByDataId(dataId: string): void
-  // 跨组件触发事件
-  dispatch(id: string, name: string, payload?: any[]): void
-}
 
 export function createRuntimeContext(page: Ref<PageSchema>): RuntimeContext {
   let instanceMap = {}
+
+  /**
+   * 获取节点
+   * getNode('123') => {id:'123',...}
+   */
   const getNode: RuntimeContext['getNode'] = (id) => {
     return page.value.nodes.find((node) => node.id === id)
   }
 
-  const setAttribute: RuntimeContext['setAttribute'] = (id, key, value): void => {
+  const setAttribute: RuntimeContext['setAttribute'] = (id, key, value) => {
     const node = getNode(id)
     if (!node) {
-      console.warn(`Cannot set attribute ${id} in runtime context`)
+      console.warn(`没找到${id}节点`)
       return
     }
     setValue(node, key, value)
   }
 
-  // 同改属性 只是setValue node.props
-  const setProp: RuntimeContext['setProp'] = (id, key, value): void => {
+  const setProp: RuntimeContext['setProp'] = (id, key, value) => {
     setAttribute(id, `props.${key}`, value)
   }
 
-  const setStyle: RuntimeContext['setStyle'] = (id: string, key: string, value: any): void => {
+  const setStyle: RuntimeContext['setStyle'] = (id, key, value) => {
     setAttribute(id, `style.${key}`, value)
   }
 
-  const registerNodeInstance: RuntimeContext['registerNodeInstance'] = (instance) => {
-    instanceMap = instance
+  const registerNodeInstance: RuntimeContext['registerNodeInstance'] = (instances) => {
+    instanceMap = instances
   }
 
-  const trigger: RuntimeContext['trigger'] = (id, name, ...args): void => {
+  const trigger: RuntimeContext['trigger'] = (id, name, ...args) => {
     const instance = instanceMap[id]
     if (!instance) {
-      console.warn(`Cannot set attribute ${id} in runtime context`)
+      console.warn(`没找到 ${id} 的组件实例`)
       return
     }
-    // 假设调用组件方法，那么trigger返回方法返回值
-    return instance?.[name](...args)
+    /**
+     * 假设调用了组件的 getData，那么 getData 返回 123，trigger 也返回 123
+     */
+    return instance[name]?.(...args)
   }
 
-  const refreshNodesByDataId: RuntimeContext['refreshNodesByDataId'] = (dataId: string): void => {
-    // 通过数据源id找到节点 遍历调刷新
+  const refreshNodesByDataId: RuntimeContext['refreshNodesByDataId'] = (dataId, ...args) => {
     const nodes = page.value.nodes.filter((node) => node.dataId === dataId)
     nodes.forEach((node) => {
-      trigger(node.id, 'refresh')
+      trigger(node.id, 'refresh', ...args)
     })
   }
 
-  const dispatch: RuntimeContext['dispatch'] = (id, name, payload): void => {
+  const dispatch: RuntimeContext['dispatch'] = (id, name, payload) => {
+    // 执行事件
     const node = getNode(id)
     if (!node) {
-      console.warn(`Cannot set attribute ${id} in runtime context`)
+      console.warn(`没找到${id}节点`)
       return
     }
     const event = node.events?.find((event) => event.name === name)
     if (event) {
+      // 找到了事件，执行 handler
       event.handler?.(payload)
     }
   }
+
   return {
     getNode,
     setAttribute,
