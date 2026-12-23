@@ -86,6 +86,11 @@ export const useEditorStore = defineStore('editor', () => {
   function setPage(newPage: PageSchema) {
     Object.assign(page.value, newPage)
   }
+
+  function updateCanvas(canvasConfig: PageSchema['canvas']) {
+    applyChange(canvas, 'value', canvasConfig)
+  }
+
   // 当前选中节点的id
   const selectedNodeIds = ref([])
   // 支持多选后，拿多选的结构来维护，这样可以共用清除选中
@@ -205,6 +210,7 @@ export const useEditorStore = defineStore('editor', () => {
     moveBottom,
     toggleLock,
     updateNode,
+    updateCanvas,
     setPage,
   }
 })

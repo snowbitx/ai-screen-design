@@ -46,6 +46,7 @@ const actionMethodMap = {
   remove_node: 'removeNode',
   add_data_source: 'addDataSource',
   update_data_source: 'updateDataSource',
+  update_canvas: 'updateCanvas',
 } as const
 
 watch(
