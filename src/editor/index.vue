@@ -9,7 +9,9 @@ import PropertyPanel from '@/editor/panels/property/index.vue'
 import { storeToRefs } from 'pinia'
 import { useRoute } from 'vue-router'
 import { getPublishedPage } from '@/utils/publish.ts'
-import AiPanel from '@/editor/panels/ai/index.vue'
+const AiPanel = import.meta.env.VITE_AGENT_URL
+  ? defineAsyncComponent(() => import('@/editor/panels/ai/PythonPanel.vue'))
+  : defineAsyncComponent(() => import('@/editor/panels/ai/index.vue'))
 defineOptions({
   name: 'ScreenEditor',
 })

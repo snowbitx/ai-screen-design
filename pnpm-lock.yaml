@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@langchain/langgraph-sdk':
+        specifier: 1.9.29
+        version: 1.9.29(@langchain/core@1.2.11)(vue@3.5.39(typescript@6.0.3))
       '@langchain/vue':
         specifier: 1.0.30
         version: 1.0.30(@langchain/core@1.2.11)(vue@3.5.39(typescript@6.0.3))

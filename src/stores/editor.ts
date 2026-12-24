@@ -83,7 +83,14 @@ export const useEditorStore = defineStore('editor', () => {
   const canvas = toRef(page.value, 'canvas')
   const dataSources = toRef(page.value, 'dataSources')
 
+  const threadScope = ref('local')
+  const draftKey = ref(sessionStorage.getItem('screen-draft') || crypto.randomUUID())
+  sessionStorage.setItem('screen-draft', draftKey.value)
+
   function setPage(newPage: PageSchema) {
+    draftKey.value = newPage.id || crypto.randomUUID()
+    sessionStorage.setItem('screen-draft', draftKey.value)
+    if (!newPage.id) delete page.value.id
     Object.assign(page.value, newPage)
   }
 
@@ -190,6 +197,8 @@ export const useEditorStore = defineStore('editor', () => {
   }
   return {
     panelVisible,
+    threadScope,
+    draftKey,
     nodes,
     page,
     canvas,
