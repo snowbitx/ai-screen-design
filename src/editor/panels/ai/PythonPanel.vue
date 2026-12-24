@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
+import DraftPreview from './components/DraftPreview.vue'
 import MessageList from './components/MessageList.vue'
 import { useScreenAgent } from './useScreenAgent'
 const message = ref('')
 const {
+  preview,
   submit,
   stop: onStop,
   clearHistory: onDelete,
@@ -37,6 +39,7 @@ function onkeydown(e: KeyboardEvent) {
         :messages="messages"
         :isLoading="isLoading"
       ></MessageList>
+      <DraftPreview v-if="preview" :page="preview" />
       <el-collapse v-if="showStep">
         <el-collapse-item>
           <template #title>任务进度</template>

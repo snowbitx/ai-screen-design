@@ -29,6 +29,6 @@ export function setValue(target, key, value) {
 }
 
 export function deepClone<T>(value: T): T {
-  if (value !== 'obj' || value === null) return value
+  if (typeof value !== 'object' || value === null) return value
   return JSON.parse(JSON.stringify(value))
 }

@@ -90,7 +90,12 @@ export function useUndoRedo() {
     undoStack.push(records)
   }
 
+  function clear() {
+    undoStack.length = redoStack.length = 0
+    activeBatch = null
+  }
   return {
+    clear,
     undo,
     redo,
     applyChange,

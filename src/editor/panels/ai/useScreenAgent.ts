@@ -33,6 +33,7 @@ type Run = {
 }
 
 export function useScreenAgent() {
+  const preview = shallowRef<import('@/schema/page').PageSchema>()
   const editor = useEditorStore()
   const client = new Client({ apiUrl })
   const key = computed(() => ['screen-v2', apiUrl, editor.threadScope, editor.draftKey].join(':'))
@@ -70,6 +71,7 @@ export function useScreenAgent() {
 
   function cancel(run: Run) {
     run.stopped = true
+    preview.value = undefined
     if (run.id && !run.cancellation) {
       run.cancellation = client.runs
         .cancel(run.thread, run.id, true, 'rollback')
@@ -108,6 +110,7 @@ export function useScreenAgent() {
     busy.value = true
     values.value = {}
     const requestId = crypto.randomUUID()
+    const revision = editor.revision
     const page = JSON.parse(JSON.stringify(editor.page))
     const selectedNodeIds = [...editor.selectedNodeIds]
     const human = { type: 'human', id: requestId, content: text }
@@ -154,7 +157,14 @@ export function useScreenAgent() {
           if (v.requestId !== requestId) continue
           last = v
           // Initial checkpoint can still contain progress from the previous turn.
-          if (!v.completedRequestId || v.completedRequestId === requestId) values.value = v
+          if (
+            (!v.completedRequestId || v.completedRequestId === requestId) &&
+            (v.currentTaskIndex ?? 0) >= (values.value.currentTaskIndex ?? 0)
+          ) {
+            values.value = v
+            if (v.currentTaskIndex > 0 && v.taskResults?.length === v.currentTaskIndex)
+              preview.value = v.page
+          }
         }
         if (frame.event === 'messages') {
           const [msg, meta] = frame.data as any
@@ -172,11 +182,20 @@ export function useScreenAgent() {
       }
       if (run.stopped) return
       if (last.completedRequestId !== requestId) throw new Error('缺少终态')
+      if (last.editPlan?.length) {
+        if (
+          last.currentTaskIndex !== last.editPlan.length ||
+          last.taskResults?.length !== last.currentTaskIndex
+        )
+          throw new Error('步骤不完整')
+        if (!editor.applyDraft(last.page, revision)) ElMessage.warning('页面已修改，AI 结果未应用')
+      }
       showHistory(last)
       values.value = last
     } catch {
       if (!run.stopped) ElMessage.error('生成未完成，原页面已保留。请检查服务连接或输入。')
     } finally {
+      preview.value = undefined
       await run.cancellation
       if (run.stopped && key.value === run.key) await restore(run.key)
       current = undefined
@@ -199,5 +218,5 @@ export function useScreenAgent() {
       busy.value = false
     }
   }
-  return { submit, stop, clearHistory, messages, values, isLoading }
+  return { preview, submit, stop, clearHistory, messages, values, isLoading }
 }

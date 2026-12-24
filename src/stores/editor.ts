@@ -4,7 +4,7 @@ import type { DataSourceSchema, PageSchema } from '@/schema/page.ts'
 import { useUndoRedo } from '@/composables/useUndoRedo.ts'
 
 export const useEditorStore = defineStore('editor', () => {
-  const { applyChange } = useUndoRedo()
+  const { applyChange, startBatch, commitBatch, clear } = useUndoRedo()
 
   const panelVisible = reactive({
     material: true,
@@ -83,6 +83,24 @@ export const useEditorStore = defineStore('editor', () => {
   const canvas = toRef(page.value, 'canvas')
   const dataSources = toRef(page.value, 'dataSources')
 
+  const revision = ref(0)
+  watch(page, () => revision.value++, { deep: true, flush: 'sync' })
+  function applyDraft(next: PageSchema, baseRevision: number) {
+    if (revision.value !== baseRevision) return false
+    startBatch()
+    try {
+      applyChange(canvas, 'value', next.canvas)
+      applyChange(dataSources, 'value', next.dataSources)
+      applyChange(nodes, 'value', next.nodes)
+      selectedNodeIds.value = selectedNodeIds.value.filter((id) =>
+        next.nodes.some((n) => n.id === id),
+      )
+    } finally {
+      commitBatch()
+    }
+    return true
+  }
+
   const threadScope = ref('local')
   const draftKey = ref(sessionStorage.getItem('screen-draft') || crypto.randomUUID())
   sessionStorage.setItem('screen-draft', draftKey.value)
@@ -91,6 +109,8 @@ export const useEditorStore = defineStore('editor', () => {
     draftKey.value = newPage.id || crypto.randomUUID()
     sessionStorage.setItem('screen-draft', draftKey.value)
     if (!newPage.id) delete page.value.id
+    clear()
+    clearSelected()
     Object.assign(page.value, newPage)
   }
 
@@ -144,7 +164,7 @@ export const useEditorStore = defineStore('editor', () => {
     newNode.layout.x += 20
     newNode.layout.y += 20
     addNode(newNode)
-    selectNode(newNode)
+    selectNode(newNode.id)
   }
 
   function removeNode(node: MaterialSchema) {
@@ -197,6 +217,8 @@ export const useEditorStore = defineStore('editor', () => {
   }
   return {
     panelVisible,
+    revision,
+    applyDraft,
     threadScope,
     draftKey,
     nodes,
