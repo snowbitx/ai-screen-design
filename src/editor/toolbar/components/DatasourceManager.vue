@@ -18,7 +18,7 @@ const data = ref(
   deepClone(dataSources.value).map((item) => {
     return {
       ...item,
-      data: item.data ? JSON.stringify(item.data, null, 2) : undefined,
+      data: item.data !== undefined ? JSON.stringify(item.data, null, 2) : undefined,
       params: item.params ? JSON.stringify(item.params, null, 2) : undefined,
     }
   }),
@@ -36,6 +36,7 @@ function onAdd() {
     name: '未命名',
     type: 'static',
     data: '',
+    dataDescription: '',
     params: '{}',
   })
   // 寻中当前新增的
@@ -62,7 +63,9 @@ defineExpose({
     editorStore.page.dataSources = deepClone(data.value).map((item) => {
       return {
         ...item,
-        data: item.data ? JSON.parse(item.data) : undefined,
+        data: item.data ? JSON.parse(item.data) : null,
+        dataDescription: item.dataDescription || '未提供结构说明',
+        interval: item.interval ? Number(item.interval) : undefined,
         params: item.params ? JSON.parse(item.params) : undefined,
       }
     })

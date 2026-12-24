@@ -6,6 +6,7 @@ export function useDataSource(dataId: Ref<string>) {
   const dataSources = inject<Ref<DataSourceSchema[]>>('dataSources')
   const loading = ref(false)
   const error = ref()
+  let generation = 0
   let timer
   const source = computed(() => {
     return dataSources.value.find((item) => item.id === dataId.value)
@@ -16,18 +17,24 @@ export function useDataSource(dataId: Ref<string>) {
 
   async function loadData(params?: Record<string, any>) {
     clearTimeout(timer)
-    if (!source.value) return
+    const ticket = ++generation
+    error.value = undefined
+    loading.value = false
+    if (!source.value) {
+      data.value = undefined
+      return
+    }
     if (source.value.type === 'api') {
       try {
         loading.value = true
-        data.value = await fetchData(source.value, params)
+        const result = await fetchData(source.value, params)
+        if (ticket === generation) data.value = result
       } catch (e) {
-        console.log('e ==> ', e)
+        if (ticket === generation) error.value = '数据获取失败'
       } finally {
-        loading.value = false
-        // 没有在外面写 setInterval轮询，是考虑到接口可能未返回
-        if (source.value.interval) {
-          timer = setTimeout(loadData, source.value.interval)
+        if (ticket === generation) {
+          loading.value = false
+          if (source.value?.interval > 0) timer = setTimeout(loadData, source.value.interval)
         }
       }
     } else {
@@ -36,10 +43,18 @@ export function useDataSource(dataId: Ref<string>) {
   }
 
   onBeforeUnmount(() => {
+    generation++
     clearTimeout(timer)
   })
 
-  watch(source, () => loadData(), { immediate: true })
+  watch(
+    source,
+    () => {
+      data.value = undefined
+      void loadData()
+    },
+    { immediate: true, deep: true },
+  )
 
   // 组件消费的data chart的源数据
   return {
@@ -62,7 +77,7 @@ export async function fetchData(source: DataSourceSchema, data?: Record<string, 
     ...data,
   }
   // 适配 相同的数据源同时发请求时 可以复用
-  const paramsKey = source.method === 'get' ? 'params' : 'data'
+  const paramsKey = (source.method ?? 'get') === 'get' ? 'params' : 'data'
 
   const config = {
     url,

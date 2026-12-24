@@ -33,14 +33,13 @@ const option = computed(() => {
 watch(
   option,
   (newValue) => {
-    chart.setOption(newValue)
+    chart?.setOption(newValue, { notMerge: true })
   },
   { deep: true },
 )
 
 onMounted(() => {
   chart = init(chartRef.value)
-  console.log('props.schema ==> ', props.schema)
   chart.setOption(option.value)
   const ob = new ResizeObserver(() => {
     chart.resize()
@@ -61,7 +60,9 @@ defineExpose({
   <div v-if="error">
     {{ error }}
   </div>
-  <div v-else v-loading="loading" class="chart-material w-full h-full" ref="chartRef">图标</div>
+  <div v-show="!error" v-loading="loading" class="chart-material w-full h-full" ref="chartRef">
+    图标
+  </div>
 </template>
 
 <style scoped lang="scss"></style>
