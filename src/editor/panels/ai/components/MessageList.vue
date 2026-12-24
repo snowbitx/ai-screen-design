@@ -27,12 +27,13 @@ const showAiLoading = computed(() => {
 let isScroll = true
 onMounted(() => {
   const resizeObserver = new ResizeObserver(() => {
-    console.log('高度变化了')
+    if (!messageContainerRef.value) return
     if (!isScroll) return
     const el = messageContainerRef.value
     el.scrollTop = el.scrollHeight
   })
   resizeObserver.observe(messageListRef.value)
+  onBeforeUnmount(() => resizeObserver.disconnect())
 })
 
 function onScroll() {

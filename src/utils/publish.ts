@@ -23,9 +23,9 @@ export function publishPage(page: PageSchema) {
   }
   // 如果 page.id 存在，直接用，否则创建 UUID
   const id = page.id || crypto.randomUUID()
-  value[id] = JSON.parse(JSON.stringify(page))
-  page.id = id
+  value[id] = JSON.parse(JSON.stringify({ ...page, id }))
   localStorage.setItem(SCREEN_PUBLISH, JSON.stringify(value))
+  page.id = id
   return id
 }
 
@@ -40,5 +40,5 @@ export function getPublishedPage(id: string) {
     // localStorage 中不存在这个 id
     throw new Error(`数据库里面没查到id为${id} 的数据`)
   }
-  return page
+  return { ...page, id }
 }

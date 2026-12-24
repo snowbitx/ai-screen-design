@@ -10,7 +10,7 @@ defineOptions({
 })
 
 const props = defineProps<{ page: PageSchema }>()
-const runtimePage = ref(props.page)
+const runtimePage = ref<PageSchema>(JSON.parse(JSON.stringify(props.page)))
 const context = createRuntimeContext(runtimePage)
 const canvas = computed(() => runtimePage.value.canvas)
 const dataSources = computed(() => runtimePage.value.dataSources)
@@ -55,10 +55,9 @@ function init() {
 
 // 将物料组件实例注册到context上
 function registerNodeInstance() {
-  const refs = {}
-  for (const key in refs) {
-    // 取第0个是因为ref可能重复所以是数组
-    refs[key] = vm[key][0]
+  const refs = Object.create(null)
+  for (const [id, value] of Object.entries(vm.refs)) {
+    refs[id] = Array.isArray(value) ? value[0] : value
   }
   context.registerNodeInstance(refs)
 }
@@ -83,16 +82,11 @@ function createEvents(node: MaterialSchema) {
     //   运行时希望点击时拿到context和node节点，$是防重名
     //   code: 'console.log($context,$node,123)',
     // },
-    if (event.handler) {
-      listeners[event.type] = event.handler
-      return
+    if (!event.handler) {
+      event.handler = (payload) =>
+        runSanBox(event.code, { $context: context, $node: node, $payload: payload })
     }
-    event.handler = listeners[event.type] = (payload) => {
-      runSanBox(event.code, { $context: context, $node: node, $payload: payload })
-      // 前面的都是形参，最后是函数体
-      const fn = new Function('$context', '$node', '$payload', event.code)
-      fn(context, node, payload)
-    }
+    listeners[event.type] = event.handler
   })
   return listeners
 }

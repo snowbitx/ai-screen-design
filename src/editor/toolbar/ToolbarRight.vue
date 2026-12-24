@@ -6,6 +6,7 @@ import { storeToRefs } from 'pinia'
 import { ElMessage } from 'element-plus'
 import DatasourceManager from '@/editor/toolbar/components/DatasourceManager.vue'
 import { useRouter } from 'vue-router'
+import { readPage } from '@/utils/page'
 import { publishPage } from '@/utils/publish.ts'
 
 defineOptions({
@@ -28,9 +29,12 @@ function previewJson() {
 }
 
 function onConfirm() {
-  const newPage = JSON.parse(jsonText.value)
-  editorStore.setPage(newPage)
-  visible.value = false
+  try {
+    editorStore.setPage(readPage(jsonText.value))
+    visible.value = false
+  } catch {
+    ElMessage.error('页面格式错误或未确认，原稿已保留')
+  }
 }
 
 function onExport() {
@@ -52,11 +56,13 @@ async function onFileChange(e) {
   if (!file) return
   const text = await file.text()
   try {
-    const newPage = JSON.parse(text)
+    const newPage = readPage(text)
     editorStore.setPage(newPage)
     ElMessage.success('导入成功')
   } catch {
-    ElMessage.error('请检查json是否合法')
+    ElMessage.error('页面格式错误或未确认，原稿已保留')
+  } finally {
+    e.target.value = ''
   }
 }
 function onImport() {
@@ -79,6 +85,17 @@ function onPreview() {
 
 function onPublish() {
   const id = publishPage(page.value)
+  if (editorStore.draftKey !== id) {
+    const prefix =
+      ['screen-v2', import.meta.env.VITE_AGENT_URL, editorStore.threadScope].join(':') + ':'
+    const thread = localStorage.getItem(prefix + editorStore.draftKey)
+    if (thread) {
+      localStorage.setItem(prefix + id, thread)
+      localStorage.removeItem(prefix + editorStore.draftKey)
+    }
+    editorStore.draftKey = id
+    sessionStorage.setItem('screen-draft', id)
+  }
   router.push(`/screen?id=${id}`)
 }
 </script>
@@ -92,13 +109,13 @@ function onPublish() {
     >
       <Icon icon="mdi:robot-outline"></Icon>
     </span>
-    <span @click="onPreview">
+    <span title="预览" @click="onPreview">
       <Icon icon="material-symbols:preview"></Icon>
     </span>
     <span @click="previewJson">
       <Icon icon="codicon:json"> </Icon>
     </span>
-    <span @click="onPublish">
+    <span title="本机发布，仅当前浏览器" @click="onPublish">
       <Icon icon="fluent-mdl2:web-publish"></Icon>
     </span>
     <span @click="openDataSource">
@@ -107,7 +124,7 @@ function onPublish() {
     <span @click="onImport">
       <icon icon="mdi:import"></icon>
     </span>
-    <span @click="onExport">
+    <span title="导出" @click="onExport">
       <icon icon="mdi:export"></icon>
     </span>
     <input type="file" v-show="false" ref="inputRef" @change="onFileChange" />

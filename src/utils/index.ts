@@ -13,6 +13,7 @@ export function getValue(target, key) {
   if (!key) return target
   const keys = key.split('.')
   while (keys.length) {
+    if (target == null) return undefined
     target = target[keys.shift()]
   }
   return target
@@ -21,9 +22,11 @@ export function getValue(target, key) {
 export function setValue(target, key, value) {
   // key 'props.content' 找到 obj.xxx.props.content的 最后一级props.content即可。
   const keys = key.split('.')
-  const lastKey = keys.pop() // 此时keys 已经到了props这级
-  if (keys.length) {
-    target = getValue(target, keys.join('.'))
+  if (keys.some((part) => ['__proto__', 'prototype', 'constructor'].includes(part))) return
+  const lastKey = keys.pop()
+  for (const part of keys) {
+    if (target[part] == null) target[part] = {}
+    target = target[part]
   }
   target[lastKey] = value
 }

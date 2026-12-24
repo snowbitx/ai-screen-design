@@ -1,3 +1,4 @@
+import { confirmEffects } from '@/utils/page'
 import { Client } from '@langchain/langgraph-sdk'
 import { ElMessage } from 'element-plus'
 import { useEditorStore } from '@/stores/editor'
@@ -188,6 +189,11 @@ export function useScreenAgent() {
           last.taskResults?.length !== last.currentTaskIndex
         )
           throw new Error('步骤不完整')
+        if (!confirmEffects(last.page, page)) {
+          ElMessage.warning('已放弃本轮修改')
+          showHistory(last)
+          return
+        }
         if (!editor.applyDraft(last.page, revision)) ElMessage.warning('页面已修改，AI 结果未应用')
       }
       showHistory(last)

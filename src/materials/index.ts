@@ -9,7 +9,7 @@ const materialMap = new Map()
 export function register(material: MaterialDefinition, component: Component) {
   materials.push(material)
   componentMap.set(material.schema.type, component)
-  materialMap.set(material.schema, material)
+  materialMap.set(material.schema.type, material)
 }
 
 //默认是异步，eager是true则变成同步

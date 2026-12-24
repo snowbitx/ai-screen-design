@@ -67,7 +67,7 @@ async function copyNodeId(id: string) {
 
 function insertDispatchCode(values: string[]) {
   const [id, name] = values
-  activeEvent.value.code += `context.dispatch(‘${id}’,'${name}')`
+  activeEvent.value.code += `$context.dispatch(${JSON.stringify(id)},${JSON.stringify(name)})`
   nextTick(() => {
     dispatchEvent.value = undefined
   })
