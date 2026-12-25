@@ -6,6 +6,7 @@ import ScreenPage from '@/pages/screen/index.vue'
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
+    { path: '/share/:id', component: () => import('@/team/SharedScreen.vue') },
     {
       path: '/',
       redirect: '/editor',

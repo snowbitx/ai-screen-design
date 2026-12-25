@@ -10,6 +10,11 @@ const busy = ref(false)
 const token = ref('')
 const pages = ref<any[]>([])
 const conflict = ref('')
+const history = ref<any[]>([])
+const review = ref<any>()
+const cutoff = ref('')
+const reason = ref('')
+const link = computed(() => location.origin + import.meta.env.BASE_URL + 'share/' + team.id)
 const saved = computed(
   () => team.id && team.saved === JSON.stringify([team.name, editor.page, team.bindings]),
 )
@@ -25,7 +30,16 @@ async function run(fn: () => Promise<void>) {
   }
 }
 async function refresh() {
-  if (team.actor?.role !== 'viewer') pages.value = await api('/pages')
+  if (team.actor?.role === 'viewer') return
+  pages.value = await api('/pages')
+  const current = pages.value.find((p) => p.id === team.id)
+  history.value = []
+  review.value = null
+  if (!current) return
+  team.pending = current.pending
+  team.live = current.live
+  history.value = await api('/pages/' + team.id + '/releases')
+  if (team.pending) review.value = await api('/pages/' + team.id + '/reviews/' + team.pending)
 }
 function open() {
   opened.value = true
@@ -68,6 +82,7 @@ async function load(id: string) {
     live: row.live,
   })
   conflict.value = ''
+  await refresh()
   ElMessage.success('已打开草稿')
 }
 async function save(copy = false) {
@@ -106,6 +121,53 @@ async function save(copy = false) {
     throw e
   }
 }
+async function submit() {
+  if (!saved.value) throw new Error('请先保存当前草稿')
+  await api('/pages/' + team.id + '/reviews', { revision: team.revision, cutoff: cutoff.value })
+  await refresh()
+}
+async function reject() {
+  await api('/pages/' + team.id + '/reviews/' + team.pending + '/reject', { reason: reason.value })
+  reason.value = ''
+  await refresh()
+}
+const retryKeys = new Map<string, string>()
+async function release(action: string, target: string | null) {
+  if (!window.confirm('确认更改正在展示的版本？')) return
+  const fingerprint = JSON.stringify([team.id, action, target, team.live])
+  if (!retryKeys.has(fingerprint)) retryKeys.set(fingerprint, crypto.randomUUID())
+  await api('/pages/' + team.id + '/' + action, {
+    expectedLive: team.live || null,
+    target,
+    key: retryKeys.get(fingerprint),
+  })
+  retryKeys.delete(fingerprint)
+  await refresh()
+}
+const changes = computed(() => {
+  if (!review.value) return ''
+  const { previous, review: current } = review.value
+  const changed = (key: string) =>
+    current.page[key]
+      .filter(
+        (obj) =>
+          JSON.stringify(obj) !==
+          JSON.stringify(previous?.page[key].find((old) => old.id === obj.id)),
+      )
+      .map((obj) => obj.name)
+  const removed = (previous?.page.nodes ?? []).filter(
+    (n) => !current.page.nodes.some((c) => c.id === n.id),
+  )
+  return (
+    '节点变更 ' +
+    changed('nodes').join('、') +
+    ' · 数据源变更 ' +
+    changed('dataSources').join('、') +
+    ' · 移除 ' +
+    removed.length +
+    ' 个节点'
+  )
+})
 </script>
 <template>
   <el-button size="small" @click="open"
@@ -134,6 +196,12 @@ async function save(copy = false) {
             <el-button type="primary" @click="run(() => save())">保存草稿</el-button>
             <el-button v-if="team.id" @click="run(() => save(true))">另存为新页</el-button>
           </div>
+          <template v-if="team.id && !team.pending">
+            <el-input v-model="cutoff" placeholder="数据截点，例如 12 月 21 日 09:00" />
+            <el-button :disabled="!saved || !cutoff.trim()" @click="run(submit)"
+              >提交审核</el-button
+            >
+          </template>
           <template v-if="conflict">
             <p>已保留本机稿。请比较两个版本，再选择另存或重新打开。</p>
             <pre>{{ conflict }}</pre>
@@ -141,6 +209,59 @@ async function save(copy = false) {
         </template>
         <p v-if="team.actor.role === 'viewer'">请从发布者提供的团队链接访问。</p>
         <template v-else>
+          <section v-if="review">
+            <strong>待审核 v{{ review.review.revision }} · {{ review.review.cutoff }}</strong>
+            <p>{{ changes }}</p>
+            <details>
+              <summary>核对送审与线上快照</summary>
+              <pre>{{ JSON.stringify(review, null, 2) }}</pre>
+            </details>
+            <template v-if="team.actor.role === 'publisher'">
+              <el-input v-model="reason" placeholder="退回原因" />
+              <el-button :disabled="!reason.trim()" @click="run(reject)">退回</el-button>
+              <el-button type="primary" @click="run(() => release('releases', team.pending))"
+                >审核并发布</el-button
+              >
+            </template>
+          </section>
+          <div v-if="team.live" class="row">
+            <a :href="link" target="_blank" rel="noopener">打开团队链接</a>
+            <el-button
+              v-if="team.actor.role === 'publisher'"
+              type="danger"
+              plain
+              @click="run(() => release('withdraw', null))"
+              >撤回</el-button
+            >
+          </div>
+          <details v-if="team.id">
+            <summary>操作历史</summary>
+            <div v-for="entry in history" :key="entry.id" class="row">
+              <span
+                >{{
+                  {
+                    review: '送审',
+                    publish: '发布',
+                    restore: '恢复',
+                    withdraw: '撤回',
+                    reject: '退回',
+                  }[entry.kind]
+                }}
+                · {{ entry.actor }} · {{ new Date(entry.created).toLocaleString() }}
+                {{ entry.request.reason }}</span
+              >
+              <el-button
+                size="small"
+                v-if="
+                  team.actor.role === 'publisher' &&
+                  ['publish', 'restore'].includes(entry.kind) &&
+                  entry.id !== team.live
+                "
+                @click="run(() => release('restore', entry.id))"
+                >恢复该版</el-button
+              >
+            </div>
+          </details>
           <div class="row">
             <strong>工作区页面</strong><el-button link @click="run(refresh)">刷新</el-button>
           </div>
@@ -154,6 +275,19 @@ async function save(copy = false) {
   </el-drawer>
 </template>
 <style scoped>
+a {
+  color: var(--el-color-primary);
+}
+summary {
+  cursor: pointer;
+}
+section {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  background: var(--el-fill-color-light);
+  border-radius: 8px;
+}
 .team-work {
   display: grid;
   gap: 16px;
