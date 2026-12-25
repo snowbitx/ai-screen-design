@@ -7,7 +7,7 @@ import { CanvasSchema, DataSourceSchema, SCHEMA_VERSION } from '@/editor/schema/
 import { toJSONSchema } from '@/utils/agent-schema'
 import contextTypes from '@/runtime/context-types.ts?raw'
 
-const apiUrl = import.meta.env.VITE_AGENT_URL
+import { team } from '@/team/api'
 function contract() {
   return {
     version: SCHEMA_VERSION,
@@ -36,7 +36,11 @@ type Run = {
 export function useScreenAgent() {
   const preview = shallowRef<import('@/schema/page').PageSchema>()
   const editor = useEditorStore()
-  const client = new Client({ apiUrl })
+  const apiUrl = team.actor ? import.meta.env.VITE_TEAM_AGENT_URL : import.meta.env.VITE_AGENT_URL
+  const client = new Client({
+    apiUrl,
+    defaultHeaders: team.actor ? { Authorization: 'Bearer ' + team.token } : {},
+  })
   const key = computed(() => ['screen-v2', apiUrl, editor.threadScope, editor.draftKey].join(':'))
   const messages = ref<{ id: string; type: string; text: string }[]>([])
   const values = shallowRef<Frame>({})

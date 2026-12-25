@@ -9,6 +9,10 @@ import PropertyPanel from '@/editor/panels/property/index.vue'
 import { storeToRefs } from 'pinia'
 import { useRoute } from 'vue-router'
 import { getPublishedPage } from '@/utils/publish.ts'
+import { team, teamUrl } from '@/team/api'
+import TeamPanel from '@/team/TeamPanel.vue'
+const TeamAgent = defineAsyncComponent(() => import('@/editor/panels/ai/PythonPanel.vue'))
+const teamAgent = import.meta.env.VITE_TEAM_AGENT_URL
 const AiPanel = import.meta.env.VITE_AGENT_URL
   ? defineAsyncComponent(() => import('@/editor/panels/ai/PythonPanel.vue'))
   : defineAsyncComponent(() => import('@/editor/panels/ai/index.vue'))
@@ -41,7 +45,9 @@ const aiWidth = computed(() => (editorStore.panelVisible.ai ? '360px' : '0'))
   <div class="editor h-screen select-none">
     <header class="header h-56 flex items-center px-20">
       <ToolbarLeft class="w-300" />
-      <div class="flex-1 text-center">title</div>
+      <div class="flex-1 text-center">
+        <TeamPanel v-if="teamUrl" /><span v-else>大屏设计器</span>
+      </div>
       <ToolbarRight class="w-300" />
     </header>
     <main class="editor-main flex">
@@ -62,7 +68,15 @@ const aiWidth = computed(() => (editorStore.panelVisible.ai ? '360px' : '0'))
       />
 
       <!--   AI   -->
-      <AiPanel class="ai overflow-hidden transition-all" :style="{ width: aiWidth }" />
+      <template v-if="team.actor">
+        <TeamAgent
+          v-if="teamAgent && team.actor.role === 'editor'"
+          :key="editorStore.threadScope"
+          class="ai overflow-hidden transition-all"
+          :style="{ width: aiWidth }"
+        />
+      </template>
+      <AiPanel v-else class="ai overflow-hidden transition-all" :style="{ width: aiWidth }" />
     </main>
   </div>
 </template>
