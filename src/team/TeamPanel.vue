@@ -3,6 +3,7 @@ import { ElMessage } from 'element-plus'
 import { api, team, detach } from './api'
 import { useEditorStore } from '@/stores/editor'
 import { readPage } from '@/utils/page'
+import WeeklyForm from './WeeklyForm.vue'
 
 const editor = useEditorStore()
 const opened = ref(false)
@@ -82,6 +83,7 @@ async function load(id: string) {
     live: row.live,
   })
   conflict.value = ''
+  cutoff.value = row.bindings?.cutoff ?? ''
   await refresh()
   ElMessage.success('已打开草稿')
 }
@@ -95,6 +97,7 @@ async function save(copy = false) {
     }),
   )
   try {
+    if (team.id && team.id !== editor.page.id && !copy) throw new Error('已更换画布，请另存为新页')
     const data = await (team.id && !copy
       ? api('/pages/' + team.id + '/draft', payload, 'PUT')
       : api('/pages', payload))
@@ -196,8 +199,9 @@ const changes = computed(() => {
             <el-button type="primary" @click="run(() => save())">保存草稿</el-button>
             <el-button v-if="team.id" @click="run(() => save(true))">另存为新页</el-button>
           </div>
+          <el-input v-model="cutoff" placeholder="数据截点，例如 12 月 21 日 09:00" />
+          <WeeklyForm :key="team.id" :cutoff="cutoff" />
           <template v-if="team.id && !team.pending">
-            <el-input v-model="cutoff" placeholder="数据截点，例如 12 月 21 日 09:00" />
             <el-button :disabled="!saved || !cutoff.trim()" @click="run(submit)"
               >提交审核</el-button
             >

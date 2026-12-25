@@ -8,6 +8,10 @@ const snapshot = shallowRef()
 const token = ref('')
 const error = ref('')
 const busy = ref(false)
+function refresh() {
+  snapshot.value = null
+  void show()
+}
 async function show() {
   if (!teamUrl || busy.value) return
   const id = route.params.id
@@ -36,14 +40,7 @@ watch(
     <ScreenRenderer :page="snapshot.page" />
     <div class="stamp">
       {{ snapshot.cutoff }}
-      <el-button
-        link
-        @click="
-          snapshot = null
-          show()
-        "
-        >刷新发布版</el-button
-      >
+      <el-button link @click="refresh">刷新发布版</el-button>
     </div>
   </main>
   <main class="login" v-else>

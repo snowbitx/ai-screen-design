@@ -6,6 +6,7 @@ import { storeToRefs } from 'pinia'
 import { ElMessage } from 'element-plus'
 import DatasourceManager from '@/editor/toolbar/components/DatasourceManager.vue'
 import { useRouter } from 'vue-router'
+import { detach, team } from '@/team/api'
 import { readPage } from '@/utils/page'
 import { publishPage } from '@/utils/publish.ts'
 
@@ -57,6 +58,7 @@ async function onFileChange(e) {
   const text = await file.text()
   try {
     const newPage = readPage(text)
+    if (team.actor) detach()
     editorStore.setPage(newPage)
     ElMessage.success('导入成功')
   } catch {
@@ -84,6 +86,11 @@ function onPreview() {
 }
 
 function onPublish() {
+  if (
+    team.actor &&
+    !window.confirm('本机发布会将页面数据存入此浏览器，退出团队后仍可读取。确认继续？')
+  )
+    return
   const id = publishPage(page.value)
   if (editorStore.draftKey !== id) {
     const prefix =
